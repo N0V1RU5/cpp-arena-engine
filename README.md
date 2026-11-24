@@ -1,78 +1,99 @@
-# C++ Arena Engine (Data-Oriented Design Experiment)
+# C++ Arena Engine
 
-A custom-built C++ auto-battler engine focused on handling large-scale entity simulations (10,000 vs 10,000 units). 
+A headless auto-battler simulation in C++17 that runs 10,000 vs 10,000 units on a single thread.
+It started as an object-oriented sandbox and was rewritten in a data-oriented style
+(Struct of Arrays + systems) with spatial partitioning to see how much memory layout matters.
 
-This project started as a simple sandbox to test out basic OOP and FSM (Finite State Machines) in C++. However, it quickly escalated into an experiment comparing standard **Object-Oriented Programming (OOP)** against **Data-Oriented Design (DOD) / Entity Component System (ECS)** architecture used in modern AAA engines like Unreal's Mass Entity or Unity DOTS.
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+![Single file](https://img.shields.io/badge/build-single%20file-informational)
 
-*Fun fact: I used AI as an architectural mentor to bounce ideas off of, but I wrote the logic, debugged the pointers, and fought the C++ compiler myself. It was a great learning experience.*
+## Highlights
 
-## The Journey & Optimization
+- **Data-oriented core** – units are indices into contiguous arrays (`hps`, `states`, `teamIds`, `xs`, `ys`, `baseStats`) held in a `Registry`.
+- **Systems, not objects** – `BattleSystem`, `MovementSystem` and `CleanupDeadUnits` each iterate only over the data they need.
+- **Uniform grid** – a 1000 × 1000 arena split into 20 × 20 cells (50 units each); a unit only looks for targets in its own cell and the 8 neighbouring ones instead of scanning every entity (O(N²) → roughly O(N)).
+- **Swap & pop removal** – dead units are removed in O(1) by swapping with the last element, keeping arrays dense for the next frame.
+- **Data-driven units** – HP, speed, damage, crit chance, dodge chance and attack range are loaded from `units.csv`.
+- **Finite state machine** – `IDLE → ATTACK → VICTORY / DEAD`; units that won their fight wander and look for new targets.
+- **Per-frame profiling** with `std::chrono`, RNG with `std::mt19937`.
 
-The biggest takeaway from this project was seeing firsthand how unoptimized C++ can kill performance, and how simply restructuring data in RAM can make the engine 1000x faster.
+## Performance
 
-### Phase 1: The OOP Approach (Array of Structs)
-Initially, I built the engine using classic OOP. Every unit was an `ArenaUnit` object holding its HP, State, and a pointer to its base stats (loaded dynamically from a CSV file). 
-*   **Result:** It worked perfectly for small numbers, but as soon as I spawned 20,000 units, the CPU choked.
-*   **Why?** Iterating over massive arrays of objects caused severe Cache Misses. Furthermore, units were using an O(N^2) brute-force method to find targets, checking every single entity on the board every frame.
+Single thread, 20,000 units, 10 rounds. Measured with MinGW-w64 g++ 15.2 on Windows.
 
-### Phase 2: The DOD Refactor (Struct of Arrays)
-I tore down the OOP structure and rewrote the engine using Data-Oriented Design.
-1.  **Memory Layout:** Units are no longer objects. They are just indices. Their data is split into massive contiguous arrays (`vector<float> hps`, `vector<State> states`, etc.) inside a `Registry`.
-2.  **Systems over Objects:** Instead of units updating themselves, I created "Combines" (Systems) like `BattleSystem` and `MovementSystem` that iterate strictly over the required data arrays.
-3.  **Garbage Collection (Swap & Pop):** Instead of leaving `DEAD` units in memory to slow down loops, I implemented a `CleanupDeadUnits` system that uses the *Swap & Pop* method to instantly remove dead entities without memory leaks or iterator invalidation.
+| Build | Heaviest round | Round 10 |
+|---|---|---|
+| `g++ -std=c++17` (no optimisation) | ~10 ms | ~5 ms |
+| `g++ -std=c++17 -O2` | ~3 ms | ~1.5 ms |
 
-### Phase 3: Spatial Partitioning (Grid)
-To fix the O(N^2) distance calculation nightmare, I implemented a simple 2D Grid system. The arena (1000x1000) is divided into 50x50 cells. Units now only check their own cell and the 8 surrounding cells for enemies, completely bypassing millions of unnecessary mathematical checks.
+Round 1 only switches units from `IDLE` to `ATTACK`; the combat cost starts in round 2 and drops
+as dead units are removed and the arrays shrink. Each unit attacks at most once per round.
 
-## Features
-*   **Data-Driven:** Unit stats (HP, Speed, Damage, Crit Chance, Dodge, Range) are parsed from `units.csv`.
-*   **FSM AI:** Simple but robust Finite State Machine (`IDLE`, `ATTACK`, `DEAD`, `VICTORY`).
-*   **RNG Mechanics:** Combat includes Critical Hits and Dodges using the standard AAA `<random>` library (Mersenne Twister), completely avoiding the outdated `rand()`.
-*   **Profiling:** Built-in `<chrono>` timers to measure the execution time of a single frame (turn).
-
-## Performance Benchmarks & Stress Testing
-
-To see how far this Data-Oriented structure could be pushed, I ran two benchmarks on a single CPU thread. The results highlight the efficiency of Spatial Partitioning (Grid) combined with Swap & Pop memory management.
-
-### Benchmark 1: The Standard Scale (10,000 vs 10,000 Units)
-With 20,000 entities on a 1000x1000 grid, the engine comfortably processes the heaviest combat round in `~20 ms` (maintaining ~50 FPS backend logic). As entities die and are cleared from the CPU Cache by the Garbage Collector, processing time drops to just `1 ms`.
+<details>
+<summary>Sample output (-O2)</summary>
 
 ```text
 --- ROUND 1 ---
-Round 1 was 0.8915 ms.
+Round 1 was 0.2312 ms.
 --- ROUND 2 ---
-Round 2 was 20.5292 ms.
+Round 2 was 2.9493 ms.
 --- ROUND 3 ---
-Round 3 was 11.5141 ms.
---- ROUND 4 ---
-Round 4 was 7.1613 ms.
---- ROUND 5 ---
-Round 5 was 4.2442 ms.
+Round 3 was 2.9914 ms.
 ...
 --- ROUND 10 ---
-Round 10 was 1.0401 ms.
-TEAM ONE WON!!! 2436 : 704
+Round 10 was 1.4289 ms.
+TEAM TWO WON!!! 4785 : 3576
+```
+</details>
+
+**Stress test – 1,000,000 vs 1,000,000 units** (earlier version, unoptimised build). With the
+spawn count raised in `main()`, the engine allocated all 2 million entities and finished the
+simulation. The first full combat round took ~137 s and dropped to ~0.75 s by round 10. At that
+density every grid cell holds thousands of units, so the fixed 50-unit cell size becomes the
+bottleneck – the next step would be a cell size that scales with unit density.
+
+## How it evolved
+
+1. **OOP (Array of Structs).** Each unit was an `ArenaUnit` object with HP, state and a pointer to its base stats. Fine for small fights, but at 20,000 units the brute-force O(N²) target search and scattered memory access made each frame far too slow.
+2. **Data-oriented refactor (Struct of Arrays).** Unit data moved into parallel arrays inside a `Registry`, and per-unit `Update()` methods were replaced by systems that loop over those arrays.
+3. **Spatial partitioning.** A uniform grid limits target search to nearby cells, which removed most of the distance checks.
+
+## Build & run
+
+Requires a C++17 compiler. Run it from the repository folder so it can find `units.csv`.
+
+```bash
+g++ -std=c++17 -O2 -o arena auto_battler_core.cpp
+./arena
 ```
 
-### Benchmark 2: The Absolute Limit (1,000,000 vs 1,000,000 Units)
-Just to see if the engine would crash due to memory limits, I spawned 2 MILLION entities. The engine successfully allocated the memory and processed the logic without crashing. The first heavy combat round took about 136 seconds, dropping exponentially as the Grid and Swap & Pop algorithms optimized the shrinking arrays.
+MSVC: `cl /std:c++17 /O2 /EHsc auto_battler_core.cpp`
+
+## Unit data
+
+```csv
+Name,Healthpoints,Speed,Damage,CritChance,DodgeChance,AttackRange
+Archer,80,40,16,30,20,100
+Goblin,100,65,10,10,50,50
+Orc,300,25,40,40,0,60
+```
+
+Team one spawns the first unit type, team two the second. Chances are percentages; a critical hit deals double damage.
+
+## Project structure
 
 ```text
---- ROUND 1 ---
-Round 1 was 70.3555 ms.
---- ROUND 2 ---
-Round 2 was 136697 ms.
---- ROUND 3 ---
-Round 3 was 50362.8 ms.
---- ROUND 4 ---
-Round 4 was 19624.5 ms.
---- ROUND 5 ---
-Round 5 was 8421.03 ms.
-...
---- ROUND 10 ---
-Round 10 was 751.279 ms.
-TEAM TWO WON!!! 210728 : 798
+auto_battler_core.cpp   engine: registry, grid, systems, main loop and benchmark
+units.csv               unit definitions
 ```
 
-## Future Plans?
-Right now, this was purely a backend architectural exercise to understand how memory and cache optimization works in game development. It served its purpose perfectly. In the future, I might hook this backend up to a simple graphical interface (like Raylib or OpenGL) just to watch the 20,000 pixels actually beat each other up.
+## Next steps
+
+- Visualise the simulation (raylib) to watch the fight in real time.
+- Multithread the battle system (per-cell jobs).
+- Configurable unit counts and team compositions from the command line.
+
+## Notes
+
+I used AI as a sounding board for architecture ideas; the implementation, debugging and
+benchmarking are my own.
