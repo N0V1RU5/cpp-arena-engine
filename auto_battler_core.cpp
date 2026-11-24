@@ -87,7 +87,7 @@ struct Grid
 // custom garbage collector, to delete dead units from Registry
 void CleanupDeadUnits(Registry &world)
 {
-    for (int k = world.hps.size() - 1; k > 0; k--)
+    for (int k = (int)world.hps.size() - 1; k >= 0; k--)
     {
         if (world.states[k] == State::DEAD)
         {
@@ -132,15 +132,16 @@ void BattleSystem(Registry &world, Grid &grid)
             int myCol = grid.GetCol(world.xs[i]);
             int myRow = grid.GetRow(world.ys[i]);
 
-            for (int row = myRow - 1; row < myRow + 1; row++)
+            // own cell + 8 neighbours (3x3), stop after the first attack
+            for (int row = myRow - 1; row <= myRow + 1 && !foundTarget; row++)
             {
-                if (row < 0 || row >= (grid.cells.size() / grid.cols))
+                if (row < 0 || row >= (int)(grid.cells.size() / grid.cols))
                 {
                     continue;
                 }
-                for (int col = myCol - 1; col < myCol + 1; col++)
+                for (int col = myCol - 1; col <= myCol + 1 && !foundTarget; col++)
                 {
-                    if (col < 0 || col > grid.cols)
+                    if (col < 0 || col >= grid.cols)
                     {
                         continue;
                     }
