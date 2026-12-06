@@ -7,16 +7,19 @@ int screenWidth = 1000;
 int screenHeight = 1000;
 int unitsPerTeam = 10000;
 
+double startTime = 0;
+double endTime = 0;
+
 vector<UnitData> creatureData;
 Registry world;
 
 void UpdateDrawFrame(void);
-void DrawScore();
+void DrawScoreAndTime();
 
 int main()
 {
     InitWindow(screenWidth, screenHeight, "arena-viz");
-    SetTargetFPS(60);
+    //SetTargetFPS(60);
 
     LoadUnitData("units.csv", creatureData);
     SpawnUnits(world, creatureData, unitsPerTeam);
@@ -25,7 +28,9 @@ int main()
     {
         if (IsKeyPressed(KEY_SPACE))
         {
+            startTime = GetTime();
             SimulateRound(world);
+            endTime = GetTime();
         }
 
         UpdateDrawFrame();
@@ -56,16 +61,17 @@ void UpdateDrawFrame(void)
             teamColor = RED;
         }
 
-        DrawPixel(x,y,teamColor);
+        DrawRectangle(x,y,2,2,teamColor);
     }
 
+    DrawRectangle(5,5,80,30,WHITE);
     DrawFPS(10, 10);
-    DrawScore();
+    DrawScoreAndTime();
 
     EndDrawing();
 }
 
-void DrawScore()
+void DrawScoreAndTime()
 {
     int teamRed = 0;
     int teamBlue = 0;
@@ -83,4 +89,7 @@ void DrawScore()
         }
     }
     DrawText(TextFormat("BLUE %d : RED %d", teamBlue, teamRed), screenWidth / 2, 10, 20, BLACK);
+
+    double elapsedMs = (endTime - startTime) * 1000.0;
+    DrawText(TextFormat("last round: %.3f ms", elapsedMs), screenWidth / 2, 30, 20, BLACK);
 }

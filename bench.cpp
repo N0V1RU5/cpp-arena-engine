@@ -10,6 +10,8 @@
 
 using namespace std;
 
+int unitsPerTeam = 10000;
+
 // main function, with a chrono timer, to calculate how long each 10 000 vs 10 000 units fights were long in ms
 int main()
 {
@@ -17,6 +19,6 @@ int main()
     Registry world;
 
     LoadUnitData("units.csv", creatureData);
-    SpawnUnits(world, creatureData, 10000);
+    SpawnUnits(world, creatureData, unitsPerTeam);
     SimulateBattle(world, 10);
 };
