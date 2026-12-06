@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.11) # FetchContent is available in 3.11+
-project(arena_viz)
+project(arena_engine)
 
 # Generate compile_commands.json
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -24,6 +24,11 @@ endif()
 
 # Our Project
 
-add_executable(${PROJECT_NAME} main.cpp)
-#set(raylib_VERBOSE 1)
-target_link_libraries(${PROJECT_NAME} raylib)
+add_library(arena_core arena.cpp)
+
+add_executable(arena_bench bench.cpp)
+target_link_libraries(arena_bench arena_core)
+
+add_executable(arena_viz main.cpp)
+target_link_libraries(arena_viz arena_core raylib)
+
