@@ -20,7 +20,6 @@ int GetRandomNumber(int min, int max)
     return distrib(gen);
 }
 
-
 // one of the most important functions, all units here fight in a 3x3 square radius around them, in a grid
 void BattleSystem(Registry &world, Grid &grid)
 {
@@ -121,12 +120,16 @@ void BattleSystem(Registry &world, Grid &grid)
 }
 
 // if unit won (has State::VICTORY), they randomly walk and try to find another enemy
-void MovementSystem(Registry& world){
-    for(int i = 0; i < world.hps.size(); i++){
-        if(world.states[i] == State::DEAD){
+void MovementSystem(Registry &world)
+{
+    for (int i = 0; i < world.hps.size(); i++)
+    {
+        if (world.states[i] == State::DEAD)
+        {
             continue;
         }
-        if(world.states[i] == State::VICTORY){
+        if (world.states[i] == State::VICTORY)
+        {
             world.xs[i] = clamp(world.xs[i] + GetRandomNumber(-world.baseStats[i]->speed, world.baseStats[i]->speed), 0.0f, 1000.0f);
             world.ys[i] = clamp(world.ys[i] + GetRandomNumber(-world.baseStats[i]->speed, world.baseStats[i]->speed), 0.0f, 1000.0f);
 
@@ -162,7 +165,8 @@ void CleanupDeadUnits(Registry &world)
     }
 };
 
-void LoadUnitData(string filename, vector<UnitData>& creatureData){
+void LoadUnitData(string filename, vector<UnitData> &creatureData)
+{
     // loading data from csv
     fstream file(filename);
 
@@ -171,7 +175,10 @@ void LoadUnitData(string filename, vector<UnitData>& creatureData){
     getline(file, row);
     while (getline(file, row))
     {
-        if(row.empty()) {continue;}
+        if (row.empty())
+        {
+            continue;
+        }
         stringstream ss(row);
         string nameStr, hpStr, speedStr, damageStr, critStr, dodgeStr, rangeStr;
 
@@ -196,8 +203,9 @@ void LoadUnitData(string filename, vector<UnitData>& creatureData){
     }
 }
 
-void SpawnUnits(Registry& world, const vector<UnitData>& creatureData, int numUnitsPerTeam){
-    
+void SpawnUnits(Registry &world, const vector<UnitData> &creatureData, int numUnitsPerTeam)
+{
+
     // loading all units
     for (int i = 0; i < numUnitsPerTeam; i++)
     {
@@ -217,28 +225,33 @@ void SpawnUnits(Registry& world, const vector<UnitData>& creatureData, int numUn
     }
 }
 
-void SimulateBattle(Registry& world){
-    
-    // 10 rounds
-    for (int turn = 0; turn < 10; turn++)
+void SimulateRound(Registry& world)
+{
+    Grid grid;
+    for (int i = 0; i < world.hps.size(); i++)
     {
-        cout << "--- ROUND " << turn + 1 << " ---" << endl;
-        auto start = chrono::high_resolution_clock::now();
-        Grid grid;
-        for (int i = 0; i < world.hps.size(); i++)
+        if (world.states[i] != State::DEAD)
         {
-            if (world.states[i] != State::DEAD)
-            {
-                int cellIndex = grid.GetCellIndex(world.xs[i], world.ys[i]);
-                grid.cells[cellIndex].push_back(i);
-            }
+            int cellIndex = grid.GetCellIndex(world.xs[i], world.ys[i]);
+            grid.cells[cellIndex].push_back(i);
         }
-        BattleSystem(world, grid);
-        MovementSystem(world);
-        CleanupDeadUnits(world);
+    }
+    BattleSystem(world, grid);
+    MovementSystem(world);
+    CleanupDeadUnits(world);
+}
+
+void SimulateBattle(Registry &world, int rounds)
+{
+    // simulating X rounds of battle, with ms chrono counter
+    for (int turn = 1; turn <= rounds; turn++)
+    {
+        cout << "--- ROUND " << turn << " ---" << endl;
+        auto start = chrono::high_resolution_clock::now();
+        SimulateRound(world);
         auto end = chrono::high_resolution_clock::now();
         chrono::duration<double, std::milli> ms_double = end - start;
-        cout << "Round " << turn + 1 << " was " << ms_double.count() << " ms." << endl;
+        cout << "Round " << turn << " was " << ms_double.count() << " ms." << endl;
     }
 
     int teamOne = 0;

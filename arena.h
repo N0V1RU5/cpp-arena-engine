@@ -80,4 +80,5 @@ void MovementSystem(Registry& world);
 
 void LoadUnitData(std::string filename, std::vector<UnitData>& creatureData);
 void SpawnUnits(Registry& world, const std::vector<UnitData>& creatureData, int numUnitsPerTeam);
-void SimulateBattle(Registry& world);
+void SimulateBattle(Registry& world, int rounds);
+void SimulateRound(Registry& world);

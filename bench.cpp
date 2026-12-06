@@ -18,5 +18,5 @@ int main()
 
     LoadUnitData("units.csv", creatureData);
     SpawnUnits(world, creatureData, 10000);
-    SimulateBattle(world);
+    SimulateBattle(world, 10);
 };
