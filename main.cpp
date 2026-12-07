@@ -9,28 +9,84 @@ int unitsPerTeam = 10000;
 
 double startTime = 0;
 double endTime = 0;
+double roundTime = 1; // in seconds
+
+bool isPaused = true;
 
 vector<UnitData> creatureData;
 Registry world;
 
 void UpdateDrawFrame(void);
 void DrawScoreAndTime();
+void DrawRoundSpeed();
 
 int main()
 {
     InitWindow(screenWidth, screenHeight, "arena-viz");
-    //SetTargetFPS(60);
+    // SetTargetFPS(60);
 
     LoadUnitData("units.csv", creatureData);
     SpawnUnits(world, creatureData, unitsPerTeam);
 
+    double currentTime = GetTime();
+    double accumulator = 0.0;
+
     while (!WindowShouldClose())
     {
-        if (IsKeyPressed(KEY_SPACE))
+        if (IsKeyPressed(KEY_A))
         {
-            startTime = GetTime();
-            SimulateRound(world);
-            endTime = GetTime();
+            roundTime += 0.25;
+        }
+        if (IsKeyPressed(KEY_D))
+        {
+            roundTime -= 0.25;
+        }
+        if (roundTime > 2.0)
+        {
+            roundTime = 2;
+        }
+        else if (roundTime < 0.25)
+        {
+            roundTime = 0.25;
+        }
+
+        if (IsKeyPressed(KEY_P))
+        {
+            isPaused = !isPaused;
+            if (!isPaused)
+            {
+                currentTime = GetTime();
+            }
+        }
+
+        if (!isPaused)
+        {
+            double newTime = GetTime();
+            double frameTime = newTime - currentTime;
+            if (frameTime > 0.25)
+            {
+                frameTime = 0.25;
+            }
+            currentTime = newTime;
+
+            accumulator += frameTime;
+
+            while (accumulator >= roundTime)
+            {
+                startTime = GetTime();
+                SimulateRound(world);
+                endTime = GetTime();
+                accumulator -= roundTime;
+            }
+        }
+        else
+        {
+            if (IsKeyPressed(KEY_SPACE))
+            {
+                startTime = GetTime();
+                SimulateRound(world);
+                endTime = GetTime();
+            }
         }
 
         UpdateDrawFrame();
@@ -61,14 +117,20 @@ void UpdateDrawFrame(void)
             teamColor = RED;
         }
 
-        DrawRectangle(x,y,2,2,teamColor);
+        DrawRectangle(x, y, 2, 2, teamColor);
     }
 
-    DrawRectangle(5,5,80,30,WHITE);
+    DrawRectangle(5, 5, 100, 50, WHITE);
     DrawFPS(10, 10);
     DrawScoreAndTime();
+    DrawRoundSpeed();
 
     EndDrawing();
+}
+
+void DrawRoundSpeed()
+{
+    DrawText(TextFormat("Round time in seconds: %.2f s", roundTime), 10, 30, 20, BLACK);
 }
 
 void DrawScoreAndTime()
