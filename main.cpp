@@ -10,6 +10,7 @@ int unitsPerTeam = 10000;
 double startTime = 0;
 double endTime = 0;
 double roundTime = 1; // in seconds
+double alpha = 0;
 
 bool isPaused = true;
 
@@ -78,6 +79,8 @@ int main()
                 endTime = GetTime();
                 accumulator -= roundTime;
             }
+            
+            alpha = accumulator / roundTime;
         }
         else
         {
@@ -85,6 +88,7 @@ int main()
             {
                 startTime = GetTime();
                 SimulateRound(world);
+                alpha = 1;
                 endTime = GetTime();
             }
         }
@@ -105,8 +109,11 @@ void UpdateDrawFrame(void)
 
     for (int i = 0; i < world.hps.size(); i++)
     {
-        int x = world.xs[i];
-        int y = world.ys[i];
+        float previousX = world.prevXs[i];
+        float previousY = world.prevYs[i];
+        float currentX = world.xs[i];
+        float currentY = world.ys[i];
+
         Color teamColor;
         if (world.teamIds[i] == 1)
         {
@@ -117,7 +124,11 @@ void UpdateDrawFrame(void)
             teamColor = RED;
         }
 
-        DrawRectangle(x, y, 2, 2, teamColor);
+        float drawPosX = previousX + (currentX - previousX) * alpha;
+        float drawPosY = previousY + (currentY - previousY) * alpha;
+        Vector2 drawPos = Vector2{drawPosX, drawPosY};
+
+        DrawRectangleV(drawPos, {2,2}, teamColor);
     }
 
     DrawRectangle(5, 5, 100, 50, WHITE);

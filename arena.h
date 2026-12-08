@@ -36,6 +36,9 @@ struct Registry
 
     std::vector<float> xs;
     std::vector<float> ys;
+
+    std::vector<float> prevXs;
+    std::vector<float> prevYs;
 };
 
 

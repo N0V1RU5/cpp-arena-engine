@@ -157,6 +157,11 @@ void CleanupDeadUnits(Registry &world)
             world.teamIds[k] = world.teamIds.back();
             world.teamIds.pop_back();
 
+            world.prevXs[k] = world.prevXs.back();
+            world.prevXs.pop_back();
+            world.prevYs[k] = world.prevYs.back();
+            world.prevYs.pop_back();
+
             world.xs[k] = world.xs.back();
             world.xs.pop_back();
             world.ys[k] = world.ys.back();
@@ -205,23 +210,31 @@ void LoadUnitData(string filename, vector<UnitData> &creatureData)
 
 void SpawnUnits(Registry &world, const vector<UnitData> &creatureData, int numUnitsPerTeam)
 {
-
     // loading all units
     for (int i = 0; i < numUnitsPerTeam; i++)
     {
+        int teamOneX = GetRandomNumber(0, 1000);
+        int teamOneY = GetRandomNumber(0, 1000);
+        int teamTwoX = GetRandomNumber(0, 1000);
+        int teamTwoY = GetRandomNumber(0, 1000);
+
         world.hps.push_back(creatureData[0].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(1);
         world.baseStats.push_back(&creatureData[0]);
-        world.xs.push_back(GetRandomNumber(0, 1000));
-        world.ys.push_back(GetRandomNumber(0, 1000));
+        world.prevXs.push_back(teamOneX);
+        world.prevYs.push_back(teamOneY);
+        world.xs.push_back(teamOneX);
+        world.ys.push_back(teamOneY);
 
         world.hps.push_back(creatureData[1].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(2);
         world.baseStats.push_back(&creatureData[1]);
-        world.xs.push_back(GetRandomNumber(0, 1000));
-        world.ys.push_back(GetRandomNumber(0, 1000));
+        world.prevXs.push_back(teamTwoX);
+        world.prevYs.push_back(teamTwoY);
+        world.xs.push_back(teamTwoX);
+        world.ys.push_back(teamTwoY);
     }
 }
 
@@ -234,6 +247,8 @@ void SimulateRound(Registry& world)
         {
             int cellIndex = grid.GetCellIndex(world.xs[i], world.ys[i]);
             grid.cells[cellIndex].push_back(i);
+            world.prevXs[i] = world.xs[i];
+            world.prevYs[i] = world.ys[i];
         }
     }
     BattleSystem(world, grid);
