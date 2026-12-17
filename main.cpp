@@ -14,7 +14,6 @@ double alpha = 0;
 
 bool isPaused = true;
 
-vector<UnitData> creatureData;
 Registry world;
 
 void UpdateDrawFrame(void);
@@ -26,7 +25,7 @@ int main()
     InitWindow(screenWidth, screenHeight, "arena-viz");
     // SetTargetFPS(60);
 
-    LoadUnitData("units.csv", creatureData);
+    LoadUnitData("units.csv", world.unitTypes);
     SpawnUnits(world, unitsPerTeam);
 
     double currentTime = GetTime();

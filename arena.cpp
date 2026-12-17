@@ -152,7 +152,6 @@ void CleanupDeadUnits(Registry &world)
 {
     for (int k = (int)world.hps.size() - 1; k >= 0; k--)
     {
-        const UnitData& stats = world.unitTypes[world.typeIds[k]];
         if (world.states[k] == State::DEAD)
         {
             world.hps[k] = world.hps.back();
@@ -180,7 +179,7 @@ void CleanupDeadUnits(Registry &world)
     }
 };
 
-void LoadUnitData(string filename, vector<UnitData> unitTypes)
+void LoadUnitData(string filename, vector<UnitData>& unitTypes)
 {
     // loading data from csv
     fstream file(filename);
@@ -229,7 +228,7 @@ void SpawnUnits(Registry &world, int numUnitsPerTeam)
         int teamTwoY = GetRandomNumber(0, 1000);
 
         world.typeIds.push_back(0);
-        world.hps.push_back(world.unitTypes[world.typeIds[0]].hp);
+        world.hps.push_back(world.unitTypes[0].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(1);
         world.prevXs.push_back(teamOneX);
@@ -238,7 +237,7 @@ void SpawnUnits(Registry &world, int numUnitsPerTeam)
         world.ys.push_back(teamOneY);
 
         world.typeIds.push_back(1);
-        world.hps.push_back(world.unitTypes[world.typeIds[1]].hp);
+        world.hps.push_back(world.unitTypes[1].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(2);
         world.prevXs.push_back(teamTwoX);

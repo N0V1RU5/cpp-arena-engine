@@ -4,26 +4,25 @@
 using namespace std;
 
 int main(){
-    vector<UnitData> creatureData;
     Registry world;
     
-    LoadUnitData("units.csv", creatureData);
+    LoadUnitData("units.csv", world.unitTypes);
 
     // archer
-    world.hps.push_back(creatureData[0].hp);
+    world.typeIds.push_back(0);
+    world.hps.push_back(world.unitTypes[0].hp);
     world.states.push_back(State::IDLE);
     world.teamIds.push_back(1);
-    world.typeIds.push_back(0);
     world.prevXs.push_back(40);
     world.prevYs.push_back(500);
     world.xs.push_back(40);
     world.ys.push_back(500);
 
     // goblin
-    world.hps.push_back(creatureData[1].hp);
+    world.typeIds.push_back(1);
+    world.hps.push_back(world.unitTypes[1].hp);
     world.states.push_back(State::IDLE);
     world.teamIds.push_back(2);
-    world.typeIds.push_back(1);
     world.prevXs.push_back(125);
     world.prevYs.push_back(500);
     world.xs.push_back(125);

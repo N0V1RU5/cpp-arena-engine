@@ -82,7 +82,7 @@ void CleanupDeadUnits(Registry &world);
 void BattleSystem(Registry &world, Grid &grid);
 void MovementSystem(Registry& world);
 
-void LoadUnitData(std::string filename, std::vector<UnitData>& creatureData);
+void LoadUnitData(std::string filename, std::vector<UnitData>& unitTypes);
 void SpawnUnits(Registry& world, int numUnitsPerTeam);
 void SimulateBattle(Registry& world, int rounds);
 void SimulateRound(Registry& world);
