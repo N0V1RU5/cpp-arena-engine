@@ -15,7 +15,7 @@ It started as an object-oriented sandbox and was rewritten in a data-oriented st
 
 - **Data-oriented core** – units are indices into contiguous arrays (`hps`, `states`, `teamIds`, `xs`, `ys`, `baseStats`) held in a `Registry`.
 - **Systems, not objects** – `BattleSystem`, `MovementSystem` and `CleanupDeadUnits` each iterate only over the data they need.
-- **Uniform grid** – a 1000 × 1000 arena split into 20 × 20 cells (50 units each); a unit only looks for targets in its own cell and the 8 neighbouring ones instead of scanning every entity (O(N²) → roughly O(N)).
+- **Uniform grid** – a 1000 × 1000 arena split into 20 × 20 cells (50 units each); a unit only looks for targets in its own cell and the neighbouring ones its attack range can reach (3 × 3 cells for range 50, 5 × 5 for range 100) instead of scanning every entity (O(N²) → roughly O(N)).
 - **Swap & pop removal** – dead units are removed in O(1) by swapping with the last element, keeping arrays dense for the next frame.
 - **Engine as a library** – the simulation lives in `arena_core`, which knows nothing about rendering. Two executables link it: a headless benchmark and a raylib visualizer.
 - **Fixed timestep** – the visualizer runs simulation rounds at a fixed rate with an accumulator, independent of the frame rate, and clamps the frame time to avoid the "spiral of death".
@@ -30,18 +30,21 @@ Time of one simulation round (`arena_bench`, 10 rounds):
 
 | Units | Heaviest round | Round 10 |
 |---|---|---|
-| 500 vs 500 | ~0.11 ms | ~0.07 ms |
-| 10,000 vs 10,000 | ~3.1 ms | ~1.8 ms |
-| 100,000 vs 100,000 | ~190 ms | ~96 ms |
-| 1,000,000 vs 1,000,000 | ~25 s | ~12 s |
+| 500 vs 500 | ~0.15 ms | ~0.09 ms |
+| 10,000 vs 10,000 | ~7 ms | ~2.7 ms |
+| 100,000 vs 100,000 | ~510 ms | ~160 ms |
+| 1,000,000 vs 1,000,000 | ~25 s* | ~12 s* |
+
+\* Measured before the attack range fix described below, not re-measured yet.
 
 Round 1 only switches units from `IDLE` to `ATTACK`; the combat cost starts in round 2 and drops
 as dead units are removed and the arrays shrink. Each unit attacks at most once per round.
 
 What the measurements showed:
 
-- **Debug vs Release** – the same code runs 3–6× faster with optimisations (10k: 11.6 ms → 3.1 ms per round). All numbers above are Release.
+- **Debug vs Release** – the same code runs 3–6× faster with optimisations (10k: 11.6 ms → 3.1 ms per round, before the attack range fix). All numbers above are Release.
 - **Rendering, not simulation, was the first bottleneck** – at 20k units the visualizer ran at ~16 FPS (Debug). Drawing the FPS counter once per frame instead of once per unit gave ~36 FPS, and replacing circles with small rectangles gave a steady 60 FPS. Uncapped, the Release build draws 20k units at ~1,000+ FPS.
+- **Correct range costs time** – the search used to check only 3 × 3 cells, so archers (range 100) missed some targets they could reach. Checking every cell in range made the heaviest round ~1.8× slower at 10k and ~2.4× slower at 100k.
 - **Grid density** – at 2 million units every grid cell holds thousands of units and a round takes ~25 s, so the fixed 50-unit cell size becomes the bottleneck. The next step would be a cell size that scales with unit density.
 
 Full tables are in [notes.md](notes.md).
@@ -98,10 +101,11 @@ Team one spawns the first unit type, team two the second. Chances are percentage
 arena.h          engine data and API: UnitData, State, Registry, Grid, systems
 arena.cpp        engine implementation: systems, CSV loading, spawning, SimulateRound
 bench.cpp        arena_bench – headless benchmark, prints the time of each round
+test.cpp         arena_test – checks that an archer finds a target two cells away
 main.cpp         arena_viz – raylib window, fixed-timestep loop, interpolation, UI
 units.csv        unit definitions
 notes.md         benchmark tables
-CMakeLists.txt   build: arena_core library + the two executables, fetches raylib
+CMakeLists.txt   build: arena_core library + the executables, fetches raylib
 ```
 
 ## How it evolved
@@ -113,7 +117,6 @@ CMakeLists.txt   build: arena_core library + the two executables, fetches raylib
 
 ## Known issues
 
-- The archer's attack range (100) is larger than the 3 × 3 cell search (cells of 50), so some targets in range are never found.
 - `baseStats` stores pointers into the unit data vector; they would dangle if that vector reallocated after spawning. Storing a type index would be safer.
 - Units with a lower index attack first in a round, which gives one side a small advantage.
 - The RNG has no fixed seed, so runs (and benchmarks) are not exactly repeatable.
