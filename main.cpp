@@ -128,7 +128,7 @@ void UpdateDrawFrame(void)
         float drawPosY = previousY + (currentY - previousY) * alpha;
         Vector2 drawPos = Vector2{drawPosX, drawPosY};
 
-        DrawRectangleV(drawPos, {2,2}, teamColor);
+        DrawRectangleV(drawPos, {5,5}, teamColor);
     }
 
     DrawRectangle(5, 5, 100, 50, WHITE);
