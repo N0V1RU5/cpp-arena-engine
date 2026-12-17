@@ -26,6 +26,7 @@ void BattleSystem(Registry &world, Grid &grid)
 {
     for (int i = 0; i < world.hps.size(); i++)
     {
+        const UnitData& attackerStats = world.unitTypes[world.typeIds[i]];
         if (world.hps[i] <= 0)
         {
             world.states[i] = State::DEAD;
@@ -43,7 +44,7 @@ void BattleSystem(Registry &world, Grid &grid)
             int myRow = grid.GetRow(world.ys[i]);
 
             // how many cells to check on each side, so the whole attack range is covered (range 50 = 1, 60 and 100 = 2)
-            float attackRange = world.baseStats[i]->attackRange;
+            float attackRange = attackerStats.attackRange;
             float cellSize = grid.cellSize;
             int numCellsCheck = ceil(attackRange/cellSize);
 
@@ -63,6 +64,7 @@ void BattleSystem(Registry &world, Grid &grid)
                     int aroundCell = row * grid.cols + col;
                     for (int j : grid.cells[aroundCell])
                     {
+                        const UnitData& defenderStats = world.unitTypes[world.typeIds[j]];
                         if ((i == j) || (world.teamIds[j] == world.teamIds[i]) || (world.states[j] == State::DEAD))
                         {
                             continue;
@@ -71,22 +73,22 @@ void BattleSystem(Registry &world, Grid &grid)
                         float dx = world.xs[j] - world.xs[i];
                         float dy = world.ys[j] - world.ys[i];
                         float distSq = dx * dx + dy * dy;
-                        float rangeSq = world.baseStats[i]->attackRange * world.baseStats[i]->attackRange;
+                        float rangeSq = attackerStats.attackRange * attackerStats.attackRange;
 
                         if (distSq > rangeSq)
                         {
                             continue;
                         }
 
-                        if (GetRandomNumber(1, 100) <= world.baseStats[j]->dodgeChance)
+                        if (GetRandomNumber(1, 100) <= defenderStats.dodgeChance)
                         {
                             foundTarget = true;
                             break;
                         }
 
-                        int actualDamage = world.baseStats[i]->damage;
+                        int actualDamage = attackerStats.damage;
 
-                        if (GetRandomNumber(1, 100) <= world.baseStats[i]->critChance)
+                        if (GetRandomNumber(1, 100) <= attackerStats.critChance)
                         {
                             actualDamage *= 2;
                         }
@@ -130,14 +132,15 @@ void MovementSystem(Registry &world)
 {
     for (int i = 0; i < world.hps.size(); i++)
     {
+        const UnitData& stats = world.unitTypes[world.typeIds[i]];
         if (world.states[i] == State::DEAD)
         {
             continue;
         }
         if (world.states[i] == State::VICTORY)
         {
-            world.xs[i] = clamp(world.xs[i] + GetRandomNumber(-world.baseStats[i]->speed, world.baseStats[i]->speed), 0.0f, 1000.0f);
-            world.ys[i] = clamp(world.ys[i] + GetRandomNumber(-world.baseStats[i]->speed, world.baseStats[i]->speed), 0.0f, 1000.0f);
+            world.xs[i] = clamp(world.xs[i] + GetRandomNumber(-stats.speed, stats.speed), 0.0f, 1000.0f);
+            world.ys[i] = clamp(world.ys[i] + GetRandomNumber(-stats.speed, stats.speed), 0.0f, 1000.0f);
 
             world.states[i] = State::IDLE;
         }
@@ -154,8 +157,8 @@ void CleanupDeadUnits(Registry &world)
             world.hps[k] = world.hps.back();
             world.hps.pop_back();
 
-            world.baseStats[k] = world.baseStats.back();
-            world.baseStats.pop_back();
+            world.typeIds[k] = world.typeIds.back();
+            world.typeIds.pop_back();
 
             world.states[k] = world.states.back();
             world.states.pop_back();
@@ -176,7 +179,7 @@ void CleanupDeadUnits(Registry &world)
     }
 };
 
-void LoadUnitData(string filename, vector<UnitData> &creatureData)
+void LoadUnitData(string filename, vector<UnitData>& unitTypes)
 {
     // loading data from csv
     fstream file(filename);
@@ -210,11 +213,11 @@ void LoadUnitData(string filename, vector<UnitData> &creatureData)
         newUnit.dodgeChance = stoi(dodgeStr);
         newUnit.attackRange = stof(rangeStr);
 
-        creatureData.push_back(newUnit);
+        unitTypes.push_back(newUnit);
     }
 }
 
-void SpawnUnits(Registry &world, const vector<UnitData> &creatureData, int numUnitsPerTeam)
+void SpawnUnits(Registry &world, int numUnitsPerTeam)
 {
     // loading all units
     for (int i = 0; i < numUnitsPerTeam; i++)
@@ -224,19 +227,19 @@ void SpawnUnits(Registry &world, const vector<UnitData> &creatureData, int numUn
         int teamTwoX = GetRandomNumber(0, 1000);
         int teamTwoY = GetRandomNumber(0, 1000);
 
-        world.hps.push_back(creatureData[0].hp);
+        world.typeIds.push_back(0);
+        world.hps.push_back(world.unitTypes[0].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(1);
-        world.baseStats.push_back(&creatureData[0]);
         world.prevXs.push_back(teamOneX);
         world.prevYs.push_back(teamOneY);
         world.xs.push_back(teamOneX);
         world.ys.push_back(teamOneY);
 
-        world.hps.push_back(creatureData[1].hp);
+        world.typeIds.push_back(1);
+        world.hps.push_back(world.unitTypes[1].hp);
         world.states.push_back(State::IDLE);
         world.teamIds.push_back(2);
-        world.baseStats.push_back(&creatureData[1]);
         world.prevXs.push_back(teamTwoX);
         world.prevYs.push_back(teamTwoY);
         world.xs.push_back(teamTwoX);
