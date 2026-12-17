@@ -32,7 +32,8 @@ struct Registry
     std::vector<float> hps;
     std::vector<State> states;
     std::vector<int> teamIds;
-    std::vector<const UnitData *> baseStats;
+    std::vector<int> typeIds;
+    std::vector<UnitData> unitTypes;
 
     std::vector<float> xs;
     std::vector<float> ys;
@@ -82,6 +83,6 @@ void BattleSystem(Registry &world, Grid &grid);
 void MovementSystem(Registry& world);
 
 void LoadUnitData(std::string filename, std::vector<UnitData>& creatureData);
-void SpawnUnits(Registry& world, const std::vector<UnitData>& creatureData, int numUnitsPerTeam);
+void SpawnUnits(Registry& world, int numUnitsPerTeam);
 void SimulateBattle(Registry& world, int rounds);
 void SimulateRound(Registry& world);

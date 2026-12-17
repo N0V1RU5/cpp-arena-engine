@@ -27,7 +27,7 @@ int main()
     // SetTargetFPS(60);
 
     LoadUnitData("units.csv", creatureData);
-    SpawnUnits(world, creatureData, unitsPerTeam);
+    SpawnUnits(world, unitsPerTeam);
 
     double currentTime = GetTime();
     double accumulator = 0.0;
