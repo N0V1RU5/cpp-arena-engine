@@ -13,7 +13,7 @@ It started as an object-oriented sandbox and was rewritten in a data-oriented st
 
 ## Highlights
 
-- **Data-oriented core** – units are indices into contiguous arrays (`hps`, `states`, `teamIds`, `xs`, `ys`, `baseStats`) held in a `Registry`.
+- **Data-oriented core** – units are indices into contiguous arrays (`hps`, `states`, `teamIds`, `xs`, `ys`, `typeIds`) held in a `Registry`.
 - **Systems, not objects** – `BattleSystem`, `MovementSystem` and `CleanupDeadUnits` each iterate only over the data they need.
 - **Uniform grid** – a 1000 × 1000 arena split into 20 × 20 cells (50 units each); a unit only looks for targets in its own cell and the neighbouring ones its attack range can reach (3 × 3 cells for range 50, 5 × 5 for range 100) instead of scanning every entity (O(N²) → roughly O(N)).
 - **Swap & pop removal** – dead units are removed in O(1) by swapping with the last element, keeping arrays dense for the next frame.
@@ -117,7 +117,6 @@ CMakeLists.txt   build: arena_core library + the executables, fetches raylib
 
 ## Known issues
 
-- `baseStats` stores pointers into the unit data vector; they would dangle if that vector reallocated after spawning. Storing a type index would be safer.
 - Units with a lower index attack first in a round, which gives one side a small advantage.
 - The RNG has no fixed seed, so runs (and benchmarks) are not exactly repeatable.
 - With very large unit counts a single round takes longer than a frame, so the window freezes while it runs.
