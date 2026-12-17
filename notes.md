@@ -7,6 +7,7 @@ All numbers below are **Release** builds (`cmake --build build --config Release`
 - RNG has no fixed seed yet (bug #5), so every run differs slightly
 - headless = `arena_bench`, time of one `SimulateRound` in ms
 - visual = `arena_viz`, FPS while the window is idle between rounds (rendering only)
+- the tables per unit count were measured **before** the attack range fix, see the comparison below
 
 ## 500 vs 500
 | Round | headless (ms) | visual (FPS) |
@@ -63,6 +64,17 @@ All numbers below are **Release** builds (`cmake --build build --config Release`
 | 8. | 16,096.3 | ~22 |
 | 9. | 14,001.9 | ~25 |
 | 10. | 12,104.6 | ~30 |
+
+## Attack range fix: 3x3 cells vs cells by attack range
+Median of 3 runs, headless, old and new code measured right after each other.
+
+| Units per team | heaviest round before (ms) | heaviest round after (ms) | round 10 before (ms) | round 10 after (ms) |
+|---|---|---|---|---|
+| 500 | 0.160 | 0.147 | 0.075 | 0.089 |
+| 10,000 | 4.334 | 7.627 | 1.858 | 2.710 |
+| 100,000 | 215.888 | 514.691 | 106.787 | 159.673 |
+
+The 500 runs are too short and noisy to compare.
 
 ## Findings
 - **Debug vs Release (headless, heaviest round):** 500 → 0.62 vs 0.11 ms (~6×), 10k → 11.6 vs 3.1 ms (~4×), 1M → 74.4 s vs 25.4 s (~3×).
