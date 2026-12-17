@@ -32,3 +32,7 @@ target_link_libraries(arena_bench arena_core)
 add_executable(arena_viz main.cpp)
 target_link_libraries(arena_viz arena_core raylib)
 
+
+# testing
+add_executable(arena_test test.cpp)
+target_link_libraries(arena_test arena_core)

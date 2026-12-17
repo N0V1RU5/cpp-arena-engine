@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <random>
 #include <chrono>
+#include <cmath>
 
 using namespace std;
 
@@ -20,7 +21,7 @@ int GetRandomNumber(int min, int max)
     return distrib(gen);
 }
 
-// one of the most important functions, all units here fight in a 3x3 square radius around them, in a grid
+// one of the most important functions, all units here fight with enemies in the grid cells around them, how many cells depends on their attack range
 void BattleSystem(Registry &world, Grid &grid)
 {
     for (int i = 0; i < world.hps.size(); i++)
@@ -41,14 +42,19 @@ void BattleSystem(Registry &world, Grid &grid)
             int myCol = grid.GetCol(world.xs[i]);
             int myRow = grid.GetRow(world.ys[i]);
 
-            // own cell + 8 neighbours (3x3), stop after the first attack
-            for (int row = myRow - 1; row <= myRow + 1 && !foundTarget; row++)
+            // how many cells to check on each side, so the whole attack range is covered (range 50 = 1, 60 and 100 = 2)
+            float attackRange = world.baseStats[i]->attackRange;
+            float cellSize = grid.cellSize;
+            int numCellsCheck = ceil(attackRange/cellSize);
+
+            // own cell + neighbours in range, stop after the first attack
+            for (int row = myRow - numCellsCheck; row <= myRow + numCellsCheck && !foundTarget; row++)
             {
                 if (row < 0 || row >= (int)(grid.cells.size() / grid.cols))
                 {
                     continue;
                 }
-                for (int col = myCol - 1; col <= myCol + 1 && !foundTarget; col++)
+                for (int col = myCol - numCellsCheck; col <= myCol + numCellsCheck && !foundTarget; col++)
                 {
                     if (col < 0 || col >= grid.cols)
                     {
