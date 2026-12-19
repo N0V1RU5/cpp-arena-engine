@@ -33,7 +33,9 @@ int main(){
 
     if(world.states[0] == State::ATTACK){
         cout << "PASS";
+        return 0;
     } else {
         cout << "FAIL: archer did not find target in range";
+        return 1;
     }
 }

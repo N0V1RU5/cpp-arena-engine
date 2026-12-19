@@ -198,10 +198,14 @@ void LoadUnitData(string filename, vector<UnitData> &unitTypes)
     getline(file, row);
     while (getline(file, row))
     {
+        if(!row.empty() && row.back() == '\r'){
+            row.pop_back();
+        }
         if (row.empty())
         {
             continue;
         }
+
         stringstream ss(row);
         string nameStr, hpStr, speedStr, damageStr, critStr, dodgeStr, rangeStr;
 
