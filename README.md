@@ -9,7 +9,9 @@ It started as an object-oriented sandbox and was rewritten in a data-oriented st
 ![CMake](https://img.shields.io/badge/build-CMake-064F8C?logo=cmake&logoColor=white)
 ![raylib](https://img.shields.io/badge/raylib-6.0-black)
 
-<!-- TODO: GIF of arena_viz -->
+![10,000 archers (blue) vs 10,000 goblins (red) in arena_viz](docs/arena.gif)
+
+*10,000 archers (blue) vs 10,000 goblins (red), 0.5 s per round.*
 
 ## Highlights
 
@@ -45,6 +47,15 @@ What the measurements showed:
 - **Correct range costs time** – the search used to check only 3 × 3 cells, so archers (range 100) missed some targets they could reach. Checking every cell in range made the heaviest round ~1.8× slower at 10k and ~2.4× slower at 100k.
 - **Search order matters** – cells used to be searched row by row from the top left corner, so units kept checking crowded cells they could not even reach. Starting from the own cell and going outwards ring by ring made the heaviest round ~4× faster at 10k and ~16× faster at 100k (569 ms → 35 ms).
 - **Grid density** – at 2 million units every grid cell holds thousands of units and the heaviest round still takes ~2.6 s. That is ~74× more than at 200k units for 10× more units, so the fixed 50-unit cell size becomes the bottleneck. The next step would be a cell size that scales with unit density.
+
+The search order also changed how the fight looks. Both screenshots are 100,000 vs 100,000 with a similar number of survivors:
+
+| Before: row by row | After: rings from the own cell |
+|---|---|
+| ![Survivors form triangles in the top left of every cell](docs/before.png) | ![Survivors are spread evenly](docs/after.png) |
+| Everyone attacked towards the top left first, so survivors formed triangles in every grid cell. | Survivors are spread evenly. |
+
+The window is smaller and the UI has its own bar in the second one, because I changed that in the meantime.
 
 Full tables are in [notes.md](notes.md).
 
