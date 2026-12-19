@@ -26,7 +26,7 @@ void BattleSystem(Registry &world, Grid &grid)
 {
     for (int i = 0; i < world.hps.size(); i++)
     {
-        const UnitData& attackerStats = world.unitTypes[world.typeIds[i]];
+        const UnitData &attackerStats = world.unitTypes[world.typeIds[i]];
         if (world.hps[i] <= 0)
         {
             world.states[i] = State::DEAD;
@@ -46,63 +46,72 @@ void BattleSystem(Registry &world, Grid &grid)
             // how many cells to check on each side, so the whole attack range is covered (range 50 = 1, 60 and 100 = 2)
             float attackRange = attackerStats.attackRange;
             float cellSize = grid.cellSize;
-            int numCellsCheck = ceil(attackRange/cellSize);
+            int numCellsCheck = ceil(attackRange / cellSize);
 
-            // own cell + neighbours in range, stop after the first attack
-            for (int row = myRow - numCellsCheck; row <= myRow + numCellsCheck && !foundTarget; row++)
+            // own cell, then neighbours in range, stop after the first attack
+            for (int n = 0; n <= numCellsCheck && !foundTarget; n++)
             {
-                if (row < 0 || row >= (int)(grid.cells.size() / grid.cols))
+                for (int row = myRow - n; row <= myRow + n && !foundTarget; row++)
                 {
-                    continue;
-                }
-                for (int col = myCol - numCellsCheck; col <= myCol + numCellsCheck && !foundTarget; col++)
-                {
-                    if (col < 0 || col >= grid.cols)
+                    if (row < 0 || row >= (int)(grid.cells.size() / grid.cols))
                     {
                         continue;
                     }
-                    int aroundCell = row * grid.cols + col;
-                    for (int j : grid.cells[aroundCell])
+                    for (int col = myCol - n; col <= myCol + n && !foundTarget; col++)
                     {
-                        const UnitData& defenderStats = world.unitTypes[world.typeIds[j]];
-                        if ((i == j) || (world.teamIds[j] == world.teamIds[i]) || (world.states[j] == State::DEAD))
+                        if (col < 0 || col >= grid.cols)
                         {
                             continue;
                         }
 
-                        float dx = world.xs[j] - world.xs[i];
-                        float dy = world.ys[j] - world.ys[i];
-                        float distSq = dx * dx + dy * dy;
-                        float rangeSq = attackerStats.attackRange * attackerStats.attackRange;
-
-                        if (distSq > rangeSq)
-                        {
+                        // check if we are checking only edge of the square, we already checked everything inside
+                        if(max(abs(myRow - row), abs(myCol - col)) != n){
                             continue;
                         }
 
-                        if (GetRandomNumber(1, 100) <= defenderStats.dodgeChance)
+                        int aroundCell = row * grid.cols + col;
+                        for (int j : grid.cells[aroundCell])
                         {
+                            const UnitData &defenderStats = world.unitTypes[world.typeIds[j]];
+                            if ((i == j) || (world.teamIds[j] == world.teamIds[i]) || (world.states[j] == State::DEAD))
+                            {
+                                continue;
+                            }
+
+                            float dx = world.xs[j] - world.xs[i];
+                            float dy = world.ys[j] - world.ys[i];
+                            float distSq = dx * dx + dy * dy;
+                            float rangeSq = attackerStats.attackRange * attackerStats.attackRange;
+
+                            if (distSq > rangeSq)
+                            {
+                                continue;
+                            }
+
+                            if (GetRandomNumber(1, 100) <= defenderStats.dodgeChance)
+                            {
+                                foundTarget = true;
+                                break;
+                            }
+
+                            int actualDamage = attackerStats.damage;
+
+                            if (GetRandomNumber(1, 100) <= attackerStats.critChance)
+                            {
+                                actualDamage *= 2;
+                            }
+
+                            if (world.hps[j] - actualDamage <= 0)
+                            {
+                                world.hps[j] = 0;
+                                world.states[j] = State::DEAD;
+                                foundTarget = true;
+                                break;
+                            }
+                            world.hps[j] -= actualDamage;
                             foundTarget = true;
                             break;
                         }
-
-                        int actualDamage = attackerStats.damage;
-
-                        if (GetRandomNumber(1, 100) <= attackerStats.critChance)
-                        {
-                            actualDamage *= 2;
-                        }
-
-                        if (world.hps[j] - actualDamage <= 0)
-                        {
-                            world.hps[j] = 0;
-                            world.states[j] = State::DEAD;
-                            foundTarget = true;
-                            break;
-                        }
-                        world.hps[j] -= actualDamage;
-                        foundTarget = true;
-                        break;
                     }
                 }
             }
@@ -132,7 +141,7 @@ void MovementSystem(Registry &world)
 {
     for (int i = 0; i < world.hps.size(); i++)
     {
-        const UnitData& stats = world.unitTypes[world.typeIds[i]];
+        const UnitData &stats = world.unitTypes[world.typeIds[i]];
         if (world.states[i] == State::DEAD)
         {
             continue;
@@ -179,7 +188,7 @@ void CleanupDeadUnits(Registry &world)
     }
 };
 
-void LoadUnitData(string filename, vector<UnitData>& unitTypes)
+void LoadUnitData(string filename, vector<UnitData> &unitTypes)
 {
     // loading data from csv
     fstream file(filename);
@@ -247,7 +256,7 @@ void SpawnUnits(Registry &world, int numUnitsPerTeam)
     }
 }
 
-void SimulateRound(Registry& world)
+void SimulateRound(Registry &world)
 {
     Grid grid;
     for (int i = 0; i < world.hps.size(); i++)
