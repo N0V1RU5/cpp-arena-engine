@@ -3,8 +3,11 @@
 
 using namespace std;
 
-int screenWidth = 1000;
-int screenHeight = 1000;
+float screenWidth = 800.0;
+float screenHeight = 860.0;
+float barHeight = 60.0;
+Camera2D camera;
+
 int unitsPerTeam = 10000;
 
 double startTime = 0;
@@ -22,8 +25,10 @@ void DrawRoundSpeed();
 
 int main()
 {
+    camera.zoom = screenWidth / 1000.0;
+    camera.offset = {0, barHeight};
+
     InitWindow(screenWidth, screenHeight, "arena-viz");
-    // SetTargetFPS(60);
 
     LoadUnitData("units.csv", world.unitTypes);
     SpawnUnits(world, unitsPerTeam);
@@ -105,6 +110,8 @@ void UpdateDrawFrame(void)
     BeginDrawing();
 
     ClearBackground(WHITE);
+    
+    BeginMode2D(camera);
 
     for (int i = 0; i < world.hps.size(); i++)
     {
@@ -129,8 +136,9 @@ void UpdateDrawFrame(void)
 
         DrawRectangleV(drawPos, {5,5}, teamColor);
     }
+    EndMode2D();
 
-    DrawRectangle(5, 5, 100, 50, WHITE);
+    DrawRectangle(0, 0, screenWidth, barHeight, LIGHTGRAY);
     DrawFPS(10, 10);
     DrawScoreAndTime();
     DrawRoundSpeed();
